@@ -1118,6 +1118,10 @@ class ChromeAldiTalk(AldiTalk):
             f"--user-data-dir={self.chrome_profile_path}",
             "--profile-directory=Default",
             "--disable-extensions",
+            # Never block on the Secret Service/keyring: in a headless
+            # session no prompter can answer and navigation stalls.
+            "--password-store=basic",
+            "--use-mock-keychain",
             "--start-minimized",
             "--window-position=-32000,-32000",
             "--no-first-run",

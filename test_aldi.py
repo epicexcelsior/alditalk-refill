@@ -941,6 +941,30 @@ class AldiTalkTests(unittest.TestCase):
                 aldi.record_booking(1_048_576, 2_097_152)
             self.assertIn("Booking log write failed", out.getvalue())
 
+    def test_chrome_launch_bypasses_the_os_keyring(self):
+        # Headless sessions have no keyring prompter; Chrome's password
+        # store then stalls navigation. The launch must pin a local store.
+        with TemporaryDirectory() as tmp:
+            client = aldi.ChromeAldiTalk(
+                "user",
+                "password",
+                chrome_path="/bin/true",
+                chrome_profile_path=Path(tmp) / "profile",
+            )
+            fake_process = Mock()
+            fake_process.poll.return_value = 1
+            with (
+                patch.dict(aldi.os.environ, {"DISPLAY": ":99"}),
+                patch.object(
+                    aldi.subprocess, "Popen", return_value=fake_process
+                ) as popen,
+                self.assertRaisesRegex(RuntimeError, "Chrome stopped"),
+            ):
+                client._start_browser()
+            launched_args = popen.call_args.args[0]
+            self.assertIn("--password-store=basic", launched_args)
+            self.assertIn("--use-mock-keychain", launched_args)
+
 
 class AlertsTest(unittest.TestCase):
     ALERTS = {
